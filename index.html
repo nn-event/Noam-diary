@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>יומן נועם אירועים</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="יומן נועם">
+<meta name="theme-color" content="#1f8fbf">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&family=Pinyon+Script&family=Cormorant+Garamond:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef7fc;--paper:#fff;--ink:#0b2a3a;--mute:#5a7f92;--brand:#1f8fbf;--onb:#fff;--line:rgba(11,42,58,.13);--ok:#1b8a5a;--warn:#b7791f;--wait:#5b60a8;--bad:#b04a4a;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#071f2b;--paper:#0d3447;--ink:#e8f7fd;--mute:#8fbfd3;--brand:#5cc8f0;--onb:#04202c;--line:rgba(232,247,253,.18);--ok:#58d39c;--warn:#f0b856;--wait:#a3a8ee;--bad:#e58b8b;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#071f2b;--paper:#0d3447;--ink:#e8f7fd;--mute:#8fbfd3;--brand:#5cc8f0;--onb:#04202c;--line:rgba(232,247,253,.18);--ok:#58d39c;--warn:#f0b856;--wait:#a3a8ee;--bad:#e58b8b;color-scheme:dark}
+html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 150px)}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:Heebo,system-ui,sans-serif;max-width:600px;margin:0 auto;padding:0 14px calc(120px + env(safe-area-inset-bottom,0px))}
+button{font:inherit;color:inherit}
+.top{position:sticky;top:0;z-index:5;margin:0 -14px;padding:calc(10px + env(safe-area-inset-top,0px)) 14px 8px;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+h1{font-size:22px;font-weight:800}
+.row{display:flex;gap:8px;align-items:center}
+.q{flex:1;border:1px solid var(--line);background:var(--paper);color:var(--ink);font:inherit;padding:10px 14px;border-radius:14px;margin-top:8px;outline:none;width:100%}
+.tabs{display:flex;gap:6px;margin-top:8px;overflow-x:auto;scrollbar-width:none}
+.tab{flex:none;border:1px solid var(--line);background:var(--paper);padding:7px 14px;border-radius:99px;font-size:14px;font-weight:500;cursor:pointer}
+.tab.on{background:var(--brand);color:var(--onb);border-color:transparent}
+.sum{margin:14px 0 4px;color:var(--mute);font-size:14px;line-height:1.5}
+.sum b{color:var(--ink)}
+.ev{display:flex;gap:12px;width:100%;text-align:right;background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:12px;margin-top:10px;cursor:pointer}
+.dt{flex:none;width:62px;border-radius:14px;background:color-mix(in srgb,var(--brand) 14%,transparent);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px 0;text-align:center}
+.dt b{font-size:26px;font-weight:800;line-height:1}
+.dt span{font-size:13px;font-weight:500}
+.dt i{font-style:normal;font-size:11px;color:var(--mute)}
+.bd{flex:1;min-width:0}
+.tt{font-weight:700;font-size:17px}
+.ds{color:var(--mute);font-size:14px;line-height:1.45;margin-top:3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-line}
+.ch{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center}
+.st,.pr,.wn{font-size:12.5px;font-weight:700;padding:3px 10px;border-radius:99px;border:1px solid currentColor}
+.s-closed{color:var(--ok)}.s-offer{color:var(--warn)}.s-waiting{color:var(--wait)}.s-cancelled{color:var(--bad)}
+.pr{color:var(--ink);border-color:var(--line)}
+.wn{color:var(--bad);border-color:transparent;padding:3px 0}
+.empty,.note{color:var(--mute);text-align:center;padding:36px 8px;line-height:1.6}
+.fab{position:fixed;inset-inline-start:50%;transform:translateX(50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));border:0;background:var(--brand);color:var(--onb);font-weight:800;font-size:16px;padding:15px 26px;border-radius:99px;box-shadow:0 10px 24px rgba(31,143,191,.4);cursor:pointer;z-index:6}
+.sheet{position:fixed;inset:0;z-index:9;background:rgba(5,20,30,.55);display:none;align-items:flex-end;justify-content:center}
+.sheet.open{display:flex}
+.panel{background:var(--bg);width:100%;max-width:600px;max-height:92svh;overflow:auto;border-radius:24px 24px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom,0px))}
+.panel h3{font-size:20px;margin-bottom:12px}
+label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
+input,textarea{width:100%;border:1px solid var(--line);background:var(--paper);color:var(--ink);font:inherit;padding:11px 12px;border-radius:12px;outline:none}
+input:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{border:1px solid var(--line);background:var(--paper);padding:8px 12px;border-radius:99px;font-size:14px;cursor:pointer}
+.seg button.on{background:var(--brand);color:var(--onb);border-color:transparent;font-weight:700}
+.acts{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+.pri{flex:1;border:0;background:var(--brand);color:var(--onb);font-weight:800;padding:14px;border-radius:14px;cursor:pointer}
+.sec{border:1px solid var(--line);background:var(--paper);padding:13px 16px;border-radius:14px;cursor:pointer;text-decoration:none;font-size:15px}
+.del{color:var(--bad)}
+.meta{color:var(--mute);font-size:12px;margin-top:10px}
+.cm{display:flex;align-items:center;justify-content:space-between;margin:14px 0 8px}.cm b{font-size:18px}.cm button{border:1px solid var(--line);background:var(--paper);padding:7px 12px;border-radius:99px;font-size:13px;cursor:pointer}
+.cg{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}.cg i{font-style:normal;font-size:12px;color:var(--mute)}
+.cd{border:1px solid var(--line);background:var(--paper);border-radius:10px;aspect-ratio:1;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:14px;padding:0;gap:1px}
+.cd em{font-style:normal;font-size:10px;color:var(--brand);font-weight:700}.cd.tod{border-color:var(--brand)}.cd.on{background:var(--brand);color:var(--onb)}.cd.on em{color:var(--onb)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.qr{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:8px;margin-top:8px}
+.qr .l2{display:grid;grid-template-columns:1fr 1fr 1.3fr auto;gap:6px;margin-top:6px}
+.qr .sec{padding:8px 12px}
+#qc{width:100%;height:auto;border:1px solid var(--line);border-radius:8px;background:#fff;margin-top:14px;display:block}
+.gate{position:fixed;inset:0;z-index:99;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto}
+.gate.off{display:none}
+.gp{background:var(--paper);border:1px solid var(--line);border-radius:22px;padding:22px 18px;width:100%;max-width:420px}
+.gp h2{font-size:22px;margin-bottom:6px}.gp p{color:var(--mute);font-size:14px;line-height:1.5;margin-bottom:8px}
+.gp .pri{width:100%;margin-top:14px}.gp .err{color:var(--bad);font-size:14px;margin-top:10px;min-height:18px}
+.foot{color:var(--mute);font-size:12px;text-align:center;margin-top:24px}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="row"><h1>יומן אירועים</h1><button class="sec" id="setb" style="margin-inline-start:auto;padding:8px 14px;font-size:14px">הגדרות</button></div>
+  <input class="q" id="q" type="search" placeholder="חיפוש לפי שם, טלפון או פרטים…" aria-label="חיפוש">
+  <div class="tabs" id="tabs"></div>
+</div>
+<div id="sum" class="sum"></div>
+<div id="cal"></div>
+<div id="list"></div>
+<p class="foot">היומן מסונכרן בזמן אמת בין כל מי שמורשה לערוך אותו.</p>
+<button class="fab" id="add" hidden>＋ אירוע חדש</button>
+<div class="sheet" id="sh"><div class="panel" id="pn"></div></div>
+<div class="gate" id="gate"><div class="gp" id="gp"><p>טוען…</p></div></div>
+<script>
+(function(){
+  var LS=window.localStorage,cfg=null,auth=null,FS=null,resolveDB,done=false;
+  var DBP=new Promise(function(r){resolveDB=r});
+  var DL={save:function(o){return new Promise(function(res){var u=URL.createObjectURL(o.data),a=document.createElement("a");a.href=u;a.download=o.filename;document.body.appendChild(a);a.click();setTimeout(function(){a.remove();URL.revokeObjectURL(u)},4000);res({})})}};
+  window.claude={use:function(n){return n==="db"?DBP:n==="downloads"?Promise.resolve(DL):Promise.resolve(null)}};
+  function g(){return document.getElementById("gp")}
+  function esc2(t){return String(t).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+  function parseCfg(t){var o={},re=/["']?([A-Za-z]+)["']?\s*:\s*["']([^"']+)["']/g,m;while((m=re.exec(t)))o[m[1]]=m[2];return o.apiKey&&o.projectId?o:null}
+  function showSetup(msg){
+    g().innerHTML='<h2>הגדרה ראשונה</h2><p>הדבק כאן את קוד ההגדרות שקיבלת מ־Firebase (החלק שמתחיל ב־apiKey ונגמר ב־appId).</p><textarea id="cf" rows="7" dir="ltr" placeholder="apiKey: ..."></textarea><button class="pri" id="cfok">שמור והמשך</button><div class="err" id="ge">'+(msg||"")+'</div>';
+    document.getElementById("cfok").onclick=function(){var c=parseCfg(document.getElementById("cf").value);if(!c){document.getElementById("ge").textContent="לא הצלחתי לקרוא את הקוד. ודא שהעתקת את כל הבלוק, כולל apiKey ו־projectId.";return}LS.setItem("noam_cfg",JSON.stringify(c));start(c)};
+  }
+  function showLogin(msg){
+    g().innerHTML='<h2>יומן נועם אירועים</h2><p>כניסה עם האימייל והסיסמה שלך.</p><label for="em">אימייל</label><input id="em" type="email" dir="ltr" autocomplete="username" style="text-align:right"><label for="pw">סיסמה</label><input id="pw" type="password" dir="ltr" autocomplete="current-password" style="text-align:right"><button class="pri" id="lg">כניסה</button><div class="err" id="ge">'+(msg||"")+'</div>';
+    var go=function(){var e=document.getElementById("em").value.trim(),p=document.getElementById("pw").value;document.getElementById("ge").textContent="";auth.signInWithEmailAndPassword(e,p).catch(function(x){var c=x&&x.code||"";document.getElementById("ge").textContent=/invalid|wrong|user-not-found|credential/.test(c)?"אימייל או סיסמה לא נכונים.":/network/.test(c)?"אין חיבור לאינטרנט.":/too-many/.test(c)?"יותר מדי ניסיונות. נסה שוב בעוד כמה דקות.":"הכניסה נכשלה. ("+c+")"})};
+    document.getElementById("lg").onclick=go;document.getElementById("pw").onkeydown=function(e){if(e.key==="Enter")go()};
+  }
+  function adapter(){
+    function C(n){return{
+      onSnapshot:function(f,er){return FS.collection(n).onSnapshot(function(s){f({docs:s.docs.map(function(d){return{id:d.id,data:function(){return d.data()}}})})},er)},
+      doc:function(id){var r=FS.collection(n).doc(id);return{update:function(c){return r.update(c)},set:function(o){return r.set(o)},delete:function(){return r.delete()},onSnapshot:function(f,er){return r.onSnapshot(function(s){f({exists:s.exists,data:function(){return s.data()}})},er)}}},
+      add:function(o){return FS.collection(n).add(o).then(function(r){return{id:r.id}})}}}
+    return{collection:C};
+  }
+  function start(c){
+    cfg=c;
+    if(!window.firebase){g().innerHTML='<h2>אין חיבור</h2><p>לא הצלחתי לטעון את רכיבי Firebase. בדוק חיבור לאינטרנט ורענן.</p>';return}
+    try{if(!firebase.apps.length)firebase.initializeApp(c)}catch(e){showSetup("ההגדרות לא תקינות. הדבק שוב.");return}
+    auth=firebase.auth();FS=firebase.firestore();
+    try{var p=FS.enablePersistence({synchronizeTabs:true});if(p&&p.catch)p.catch(function(){})}catch(e){}
+    auth.onAuthStateChanged(function(u){
+      if(u){document.getElementById("gate").classList.add("off");if(!done){done=true;resolveDB(adapter())}}
+      else{document.getElementById("gate").classList.remove("off");showLogin()}
+    });
+  }
+  window.cfgLink=function(){
+    var l=location.href.split("#")[0]+"#cfg="+btoa(JSON.stringify(cfg)),m=document.getElementById("mm");
+    var show=function(){m.innerHTML='העתק את הקישור ושלח לשותף:<br><input readonly dir="ltr" value="'+esc2(l)+'" onclick="this.select()">'};
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(l).then(function(){m.textContent="הקישור הועתק. שלח אותו לשותף."},show)}else show();
+  };
+  window.signOut=function(){if(auth)auth.signOut().then(function(){location.reload()})};
+  window.importData=function(f){
+    var m=document.getElementById("mm"),r=new FileReader();m.textContent="מייבא…";
+    r.onload=async function(){try{var j=JSON.parse(r.result),n=0;
+      for(var k of ["events","quotes"]){for(var d of (j[k]||[])){var id=d.id;if(!id)continue;var x=Object.assign({},d);delete x.id;await FS.collection(k).doc(id).set(x);n++}}
+      if(j.biz)await FS.collection("settings").doc("biz").set(j.biz);
+      m.textContent="יובאו "+n+" רשומות."}catch(e){m.textContent="הייבוא נכשל. ("+((e&&e.code)||"קובץ לא תקין")+")"}};
+    r.readAsText(f);
+  };
+  document.addEventListener("change",function(e){var t=e.target;if(t.id==="impf"&&t.files.length)window.importData(t.files[0])});
+  var h=location.hash;
+  if(h.indexOf("#cfg=")===0){try{var c=JSON.parse(atob(h.slice(5)));if(c.apiKey&&c.projectId){LS.setItem("noam_cfg",JSON.stringify(c));history.replaceState(null,"",location.pathname)}}catch(e){}}
+  var saved=null;try{saved=JSON.parse(LS.getItem("noam_cfg")||"null")}catch(e){}
+  if(saved&&saved.apiKey)start(saved);else showSetup();
+})();
+</script>
+<script>
+var MO=["ינו׳","פבר׳","מרץ","אפר׳","מאי","יוני","יולי","אוג׳","ספט׳","אוק׳","נוב׳","דצמ׳"],WD=["א׳","ב׳","ג׳","ד׳","ה׳","ו׳","שבת"];
+var ST={closed:"נסגר",offer:"הצעת מחיר",waiting:"ממתינים לפרטים",cancelled:"בוטל"};
+var TABS=[["up","קרובים"],["cal","לוח שנה"],["past","עבר"],["all","הכל"],["closed","נסגרו"],["offer","הצעות"],["waiting","ממתינים"],["quotes","הצעות מחיר"]];
+var STANDS=["וופל בלגי","ברד","פופקורן","צמר גפן","קרפ","נקניקיות","קייטרינג","הפעלה"],stands=[],MON=["ינואר","פברואר","מרץ","אפריל","מאי","יוני","יולי","אוגוסט","ספטמבר","אוקטובר","נובמבר","דצמבר"],calY=new Date().getFullYear(),calM=new Date().getMonth(),selDay="",BIZ={name:"נועם אירועים",idLabel:"עוסק פטור",id:"328439146",addr:"אפיקי מים 5, חפץ חיים",phone:"0559348886",ig:"@noam.zohar.event",vat:0,notes:""},QS={draft:"טיוטה",sent:"נשלחה ללקוח",approved:"אושרה",rejected:"נדחתה"},ICON=["M10 195 L87 40 L167 118 Z","M63.9 86.5 L119.9 141.1","M40.8 133 L72.8 164.2","M140 50 L178 10","M163 78 L218 58","M172 105 L210 122","M235 22 V38 M227 30 H243","M238 98 V112 M231 105 H245"],Q=[],qd=null,qid=null,qcol=null,qdelA=false,db=null,col=null,ev=[],loaded=false,errMsg="",tab="up",q="",canW=true,editing=null,orig={},cur="closed",delArm=false,ready=false;
+function $(i){return document.getElementById(i)}
+function esc(t){return String(t==null?"":t).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function iso(d){var m=d.getMonth()+1,x=d.getDate();return d.getFullYear()+"-"+(m<10?"0":"")+m+"-"+(x<10?"0":"")+x}
+var today=iso(new Date());
+function money(n){return n==null||n===""?"":"₪"+Number(n).toLocaleString("he-IL")}
+function tabsUI(){$("tabs").innerHTML=TABS.map(function(t){return '<button class="tab'+(t[0]===tab?" on":"")+'" data-t="'+t[0]+'">'+t[1]+'</button>'}).join("")}
+function shown(){
+  var L=ev.filter(function(e){if(tab==="cal"){if(!e.date||e.status==="cancelled")return false;return selDay?e.date===selDay:e.date.slice(0,7)===calKey()}
+    if(tab==="up"&&e.date&&e.date<today)return false;
+    if(tab==="up"&&e.status==="cancelled")return false;
+    if(tab==="past"&&!(e.date&&e.date<today))return false;
+    if(tab==="closed"||tab==="offer"||tab==="waiting"){if(e.status!==tab)return false}
+    if(q){var s=(e.title+" "+e.contact+" "+e.phone+" "+e.details).toLowerCase();if(s.indexOf(q.toLowerCase())<0)return false}
+    return true});
+  L.sort(function(a,b){var x=a.date||"9999",y=b.date||"9999";return tab==="past"?(x<y?1:-1):(x<y?-1:x>y?1:0)});
+  return L;
+}
+function calKey(){return calY+"-"+(calM+1<10?"0":"")+(calM+1)}
+function calHTML(){var f=new Date(calY,calM,1),dim=new Date(calY,calM+1,0).getDate(),cnt={};ev.forEach(function(e){if(e.date&&e.status!=="cancelled")cnt[e.date]=(cnt[e.date]||0)+1});
+  var h='<div class="cm"><button data-cm="-1">חודש קודם</button><b>'+MON[calM]+' '+calY+'</b><button data-cm="1">חודש הבא</button></div><div class="cg">'+WD.map(function(w){return '<i>'+w+'</i>'}).join("");
+  for(var i=0;i<f.getDay();i++)h+='<span></span>';
+  for(var d=1;d<=dim;d++){var k=calKey()+"-"+(d<10?"0":"")+d,n=cnt[k]||0;h+='<button class="cd'+(k===selDay?" on":"")+(k===today?" tod":"")+'" data-day="'+k+'"><span>'+d+'</span>'+(n?'<em>'+(n>1?"⚠ "+n:"●")+'</em>':'')+'</button>'}
+  return h+'</div>'}
+function render(){
+  var l=$("list"),s=$("sum");$("cal").innerHTML=tab==="cal"?calHTML():"";
+  if(tab==="quotes"&&db&&loaded){renderQuotes();return}
+  if(!db){s.textContent="";l.innerHTML='<p class="note">טוען…</p>';return}
+  if(!loaded){s.textContent="";l.innerHTML='<p class="note">'+(errMsg||"טוען את היומן…")+'</p>';return}
+  var up=ev.filter(function(e){return (!e.date||e.date>=today)&&e.status==="closed"}),sum=0;up.forEach(function(e){sum+=Number(e.price)||0});
+  var off=ev.filter(function(e){return (!e.date||e.date>=today)&&(e.status==="offer"||e.status==="waiting")}).length;
+  s.innerHTML="<b>"+up.length+"</b> אירועים סגורים קדימה, בסך <b>"+money(sum)+"</b>"+(off?" · "+off+" עוד פתוחים":"");
+  var L=shown();
+  if(!L.length){l.innerHTML='<p class="empty">'+(ev.length?"לא נמצאו אירועים.":"היומן ריק. לחץ על ״אירוע חדש״ כדי להתחיל.")+'</p>';return}
+  var qBy={};Q.forEach(function(x){if(x.eventId){(qBy[x.eventId]=qBy[x.eventId]||[]).push(x)}});var byDate={};ev.forEach(function(e){if(e.date&&e.status!=="cancelled")byDate[e.date]=(byDate[e.date]||0)+1});
+  l.innerHTML=L.map(function(e){
+    var d=e.date?new Date(e.date+"T00:00:00"):null,n=d&&e.status!=="cancelled"?byDate[e.date]-1:0;
+    return '<button class="ev" data-id="'+esc(e.id)+'"><div class="dt">'+(d?'<b>'+d.getDate()+'</b><span>'+MO[d.getMonth()]+'</span><i>'+(d.getDay()===6?"שבת":"יום "+WD[d.getDay()])+'</i>':'<span>ללא<br>תאריך</span>')+'</div><div class="bd"><div class="tt">'+esc(e.title||"ללא שם")+'</div>'+(e.details?'<div class="ds">'+esc(e.details)+'</div>':'')+'<div class="ch"><span class="st s-'+esc(e.status||"offer")+'">'+(ST[e.status]||"הצעת מחיר")+'</span>'+(e.price!=null&&e.price!==""?'<span class="pr">'+money(e.price)+'</span>':'')+(e.price!=null&&e.deposit!=null&&e.price-e.deposit>0?'<span class="pr">יתרה '+money(e.price-e.deposit)+'</span>':'')+(e.stands&&e.stands.length?'<span class="pr">'+esc(e.stands.join(" · "))+'</span>':'')+(qBy[e.id]?'<span class="pr">הצעה '+esc(qBy[e.id][qBy[e.id].length-1].num)+' · '+esc(QS[qBy[e.id][qBy[e.id].length-1].status||"draft"])+'</span>':'')+(n>0?'<span class="wn">⚠ עוד '+n+' באותו יום</span>':'')+'</div></div></button>'}).join("");
+}
+function msgFor(e){var d=e.date?new Date(e.date+"T00:00:00"):null;return "שלום"+(e.contact?" "+e.contact:"")+", מאשרים את האירוע"+(d?" בתאריך "+d.getDate()+"/"+(d.getMonth()+1):"")+(e.location?" ב"+e.location:"")+(e.stands&&e.stands.length?": "+e.stands.join(", "):"")+(e.price!=null?". מחיר: ₪"+Number(e.price).toLocaleString("he-IL"):"")+". תודה, נועם אירועים"}
+function openSheet(id){
+  editing=id||null;delArm=false;var e=id?ev.filter(function(x){return x.id===id})[0]:null;orig=e?Object.assign({},e):{};cur=e&&e.status||"closed";stands=(orig.stands||[]).slice();
+  var ph=(orig.phone||"").replace(/\D/g,""),wa=ph?"972"+ph.replace(/^0/,""):"";
+  $("pn").innerHTML='<h3>'+(e?"עריכת אירוע":"אירוע חדש")+'</h3><label for="f_date">תאריך</label><input type="date" id="f_date" value="'+esc(orig.date||"")+'"><label for="f_title">לקוח או מוסד</label><input id="f_title" value="'+esc(orig.title||"")+'"><label for="f_contact">איש קשר</label><input id="f_contact" value="'+esc(orig.contact||"")+'"><label for="f_phone">טלפון</label><input id="f_phone" type="tel" dir="ltr" value="'+esc(orig.phone||"")+'" style="text-align:right"><label for="f_loc">מיקום האירוע</label><input id="f_loc" value="'+esc(orig.location||"")+'"><label for="f_guests">כמות משתתפים</label><input id="f_guests" type="number" inputmode="numeric" value="'+esc(orig.guests==null?"":orig.guests)+'"><label>עמדות</label><div class="seg" id="sg">'+STANDS.map(function(k){return '<button type="button" data-g="'+k+'" class="'+(stands.indexOf(k)>-1?"on":"")+'">'+k+'</button>'}).join("")+'</div><label for="f_details">מה סגרנו, פירוט</label><textarea id="f_details" rows="5">'+esc(orig.details||"")+'</textarea><label for="f_price">מחיר, ₪</label><input id="f_price" type="number" inputmode="numeric" value="'+esc(orig.price==null?"":orig.price)+'"><label for="f_dep">מקדמה ששולמה, ₪</label><input id="f_dep" type="number" inputmode="numeric" value="'+esc(orig.deposit==null?"":orig.deposit)+'"><label for="f_lead">מי אחראי</label><input id="f_lead" value="'+esc(orig.lead||"")+'"><label>סטטוס</label><div class="seg" id="seg">'+Object.keys(ST).map(function(k){return '<button type="button" data-s="'+k+'" class="'+(k===cur?"on":"")+'">'+ST[k]+'</button>'}).join("")+'</div><div class="acts">'+(canW?'<button class="pri" id="save">שמור</button>':"")+(ph?'<a class="sec" href="tel:'+esc(ph)+'">חיוג</a><a class="sec" href="https://wa.me/'+esc(wa)+'?text='+encodeURIComponent(msgFor(orig))+'" target="_blank" rel="noopener">הודעת אישור בוואטסאפ</a>':"")+(e?'<button class="sec" data-qev="'+esc(e.id)+'">הצעת מחיר</button>':"")+'<button class="sec" id="cl">סגור</button>'+(e&&canW?'<button class="sec del" id="del">מחק</button>':"")+'</div>'+(e&&e.updatedAt?'<p class="meta">עודכן לאחרונה: '+new Date(e.updatedAt).toLocaleString("he-IL",{dateStyle:"short",timeStyle:"short"})+'</p>':"")+'<p class="meta" id="mm"></p>';
+  if(!canW)document.querySelectorAll("#pn input,#pn textarea,#pn .seg button").forEach(function(x){x.disabled=true});
+  if(e){var qs=Q.filter(function(x){return x.eventId===e.id}),bx=document.createElement("div");bx.innerHTML='<label>תיק האירוע · הצעות מחיר</label>'+(qs.length?qs.map(function(x){return '<button class="ev" data-qid="'+esc(x.id)+'" style="margin-top:6px"><div class="bd"><div class="tt">הצעה '+esc(x.num)+' · '+fm(x.total||0)+'</div><div class="ds">'+esc(QS[x.status||"draft"])+' · '+esc(fd(x.date))+'</div></div></button>'}).join(""):'<p class="meta">עוד אין הצעת מחיר לאירוע הזה.</p>');var ac=$("pn").querySelector(".acts");ac.parentNode.insertBefore(bx,ac)}
+  $("sh").classList.add("open");
+}
+function closeSheet(){$("sh").classList.remove("open")}
+async function save(){
+  var v={date:$("f_date").value,title:$("f_title").value.trim(),contact:$("f_contact").value.trim(),phone:$("f_phone").value.trim(),details:$("f_details").value.trim(),price:$("f_price").value===""?null:Number($("f_price").value),status:cur,location:$("f_loc").value.trim(),guests:$("f_guests").value===""?null:Number($("f_guests").value),deposit:$("f_dep").value===""?null:Number($("f_dep").value),lead:$("f_lead").value.trim(),stands:stands.slice()};
+  if(!v.title){$("mm").textContent="צריך לכתוב שם לקוח או מוסד.";return}
+  $("save").disabled=true;
+  try{
+    if(editing){var ch={};Object.keys(v).forEach(function(k){var o=orig[k]==null?(["price","guests","deposit"].indexOf(k)>-1?null:k==="stands"?[]:""):orig[k];if(JSON.stringify(v[k])!==JSON.stringify(o))ch[k]=v[k]});ch.updatedAt=Date.now();await col.doc(editing).update(ch)}
+    else{v.updatedAt=Date.now();await col.add(v)}
+    closeSheet();
+  }catch(e){$("save").disabled=false;$("mm").textContent=(e&&e.code==="invalid_argument"?"אין הרשאת עריכה במכשיר הזה. ":"השמירה לא הצליחה. ")+"(קוד: "+((e&&e.code)||"?")+")"}
+}
+document.addEventListener("click",function(e){
+  var t=e.target.closest("button,.sheet");if(!t)return;
+  if(t.dataset.t){tab=t.dataset.t;tabsUI();render()}
+  else if(t.dataset.id)openSheet(t.dataset.id);
+  else if(t.id==="add")openSheet(null);
+  else if(t.dataset.s&&canW){cur=t.dataset.s;document.querySelectorAll("#seg button").forEach(function(b){b.classList.toggle("on",b.dataset.s===cur)})}
+  else if(t.dataset.g&&canW){var gi=stands.indexOf(t.dataset.g);if(gi>-1)stands.splice(gi,1);else stands.push(t.dataset.g);t.classList.toggle("on")}
+  else if(t.dataset.cm){calM+=+t.dataset.cm;if(calM<0){calM=11;calY--}if(calM>11){calM=0;calY++}selDay="";render()}
+  else if(t.dataset.day){selDay=selDay===t.dataset.day?"":t.dataset.day;render()}
+  else if(t.dataset.qnew)openQuote(null,null);
+  else if(t.dataset.qev)openQuote(null,t.dataset.qev);
+  else if(t.dataset.qid)openQuote(t.dataset.qid,null);
+  else if(t.dataset.qadd){qd.items.push({sku:"",desc:"",qty:1,price:""});renderQForm()}
+  else if(t.dataset.qdel!==undefined){qd.items.splice(+t.dataset.qdel,1);if(!qd.items.length)qd.items.push({sku:"",desc:"",qty:1,price:""});renderQForm()}
+  else if(t.dataset.qs){qd.status=t.dataset.qs;document.querySelectorAll("#qseg button").forEach(function(b){b.classList.toggle("on",b.dataset.qs===qd.status)})}
+  else if(t.id==="qsend")sendQ();
+  else if(t.id==="qapp")approveQ();
+  else if(t.id==="setb")openSettings();
+  else if(t.id==="cfglink")cfgLink();
+  else if(t.id==="impb")$("impf").click();
+  else if(t.id==="outb")signOut();
+  else if(t.id==="setsave")saveSettings();
+  else if(t.id==="qsave")saveQuote();
+  else if(t.id==="qpdf")dlQ("pdf");
+  else if(t.id==="qpng")dlQ("png");
+  else if(t.id==="qcl")closeSheet();
+  else if(t.id==="qdelq"){if(!qdelA){qdelA=true;t.textContent="לחיצה נוספת למחיקה";return}qcol.doc(qid).delete().then(closeSheet).catch(function(x){$("mm").textContent="המחיקה לא הצליחה. (קוד: "+((x&&x.code)||"?")+")"})}
+  else if(t.id==="save")save();
+  else if(t.id==="cl"||t===$("sh")&&e.target===$("sh"))closeSheet();
+  else if(t.id==="del"){if(!delArm){delArm=true;t.textContent="לחיצה נוספת למחיקה";return}col.doc(editing).delete().then(closeSheet).catch(function(x){$("mm").textContent="המחיקה לא הצליחה. (קוד: "+((x&&x.code)||"?")+")"})}
+});
+function fm(n){return "₪"+Number(n).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})}
+function fd(t){if(!t)return "";var p=t.split("-");return p[2]+"/"+p[1]+"/"+p[0]}
+function qtot(d){var s=0;d.items.forEach(function(i){s+=(Number(i.qty)||0)*(Number(i.price)||0)});var v=s*(Number(d.vat)||0)/100;return{sub:s,vat:v,total:s+v}}
+function parseItems(t){var out=[];(t||"").split("\n").forEach(function(l){var m=l.match(/^(.*?)[\s:\-–]*₪?\s*(\d[\d,]{2,})\s*₪?\s*$/);if(m&&m[1].trim()){var p=Number(m[2].replace(/,/g,""));if(p>=100)out.push({sku:"",desc:m[1].replace(/[:\-–\s]+$/,"").trim(),qty:1,price:p})}});return out}
+function renderQuotes(){
+  $("sum").innerHTML='<button class="sec" data-qnew="1" style="width:100%">＋ הצעת מחיר חדשה</button>';
+  var L=Q.slice().sort(function(a,b){return (parseInt(b.num,10)||0)-(parseInt(a.num,10)||0)}).filter(function(x){return !q||((x.to||"")+" "+(x.subject||"")+" "+x.num).toLowerCase().indexOf(q.toLowerCase())>-1});
+  $("list").innerHTML=L.length?L.map(function(x){return '<button class="ev" data-qid="'+esc(x.id)+'"><div class="dt"><b>'+esc(x.num)+'</b><span>הצעה</span></div><div class="bd"><div class="tt">'+esc(x.to||"ללא שם")+'</div>'+(x.subject?'<div class="ds">'+esc(x.subject)+'</div>':'')+'<div class="ch"><span class="pr">'+fm(x.total||0)+'</span><span class="st s-offer">'+esc(fd(x.date))+'</span></div></div></button>'}).join(""):'<p class="empty">עוד אין הצעות מחיר. אפשר ליצור אחת מכאן, או מתוך אירוע.</p>';
+}
+function openQuote(id,evId){
+  var q0=id?Q.filter(function(x){return x.id===id})[0]:null;qid=id||null;qdelA=false;
+  if(q0)qd=JSON.parse(JSON.stringify(q0));
+  else{var e=evId?ev.filter(function(x){return x.id===evId})[0]:null,mx=333,its=[];Q.forEach(function(x){var n=parseInt(x.num,10);if(n>mx)mx=n});
+    if(e){its=parseItems(e.details);if(!its.length)its=[{sku:"",desc:(e.stands&&e.stands.length?e.stands.join(", "):e.title),qty:1,price:e.price==null?"":e.price}]}else its=[{sku:"",desc:"",qty:1,price:""}];
+    qd={num:String(mx+1),date:today,phone:e?e.phone||"":"",status:"draft",to:e?e.title:"",subject:e?(e.details||"").split("\n")[0]:"",items:its,vat:Number(BIZ.vat)||0,notes:BIZ.notes||"",eventId:evId||""}}
+  renderQForm();$("sh").classList.add("open");
+}
+function renderQForm(){
+  var h='<h3>'+(qid?"הצעת מחיר "+esc(qd.num):"הצעת מחיר חדשה")+'</h3><div class="two"><div><label for="qf_n">מספר הצעה</label><input id="qf_n" data-qf="num" inputmode="numeric" value="'+esc(qd.num)+'"></div><div><label for="qf_d">תאריך</label><input id="qf_d" type="date" data-qf="date" value="'+esc(qd.date)+'"></div></div><label for="qf_t">לכבוד</label><input id="qf_t" data-qf="to" value="'+esc(qd.to)+'"><label for="qf_s">נושא (למשל: פורים 2027)</label><input id="qf_s" data-qf="subject" value="'+esc(qd.subject)+'"><label for="qf_p">טלפון הלקוח</label><input id="qf_p" type="tel" dir="ltr" data-qf="phone" value="'+esc(qd.phone||"")+'" style="text-align:right"><label>סטטוס ההצעה</label><div class="seg" id="qseg">'+Object.keys(QS).map(function(k){return '<button type="button" data-qs="'+k+'" class="'+((qd.status||"draft")===k?"on":"")+'">'+QS[k]+'</button>'}).join("")+'</div><label>פריטים</label>';
+  h+=qd.items.map(function(it,i){return '<div class="qr"><input data-qf="desc" data-qi="'+i+'" placeholder="פירוט" aria-label="פירוט" value="'+esc(it.desc)+'"><div class="l2"><input data-qf="sku" data-qi="'+i+'" placeholder="מק״ט" aria-label="מק״ט" value="'+esc(it.sku)+'"><input type="number" inputmode="decimal" data-qf="qty" data-qi="'+i+'" placeholder="כמות" aria-label="כמות" value="'+esc(it.qty)+'"><input type="number" inputmode="decimal" data-qf="price" data-qi="'+i+'" placeholder="מחיר" aria-label="מחיר" value="'+esc(it.price)+'"><button class="sec" type="button" data-qdel="'+i+'" aria-label="מחק שורה">✕</button></div></div>'}).join("");
+  h+='<button class="sec" type="button" data-qadd="1" style="margin-top:8px">＋ שורה</button><label for="qf_v">מע״מ, אחוז (0 לעוסק פטור)</label><input id="qf_v" type="number" inputmode="decimal" data-qf="vat" value="'+esc(qd.vat)+'"><label for="qf_o">הערות (יופיעו בתחתית ההצעה)</label><textarea id="qf_o" rows="3" data-qf="notes">'+esc(qd.notes)+'</textarea><canvas id="qc"></canvas><div class="acts"><button class="pri" id="qsend">שלח ללקוח</button><button class="sec" id="qsave">שמור</button><button class="sec" id="qpdf">הורד PDF</button>'+(qd.eventId?'<button class="sec" id="qapp">אושרה, עדכן את האירוע</button>':'')+'<button class="sec" id="qpng">הורד תמונה</button><button class="sec" id="qcl">סגור</button>'+(qid?'<button class="sec del" id="qdelq">מחק</button>':'')+'</div><p class="meta" id="mm"></p>';
+  $("pn").innerHTML=h;drawQ();
+  Promise.all([document.fonts.load('800 40px Heebo','א'),document.fonts.load('400 40px Heebo','א'),document.fonts.load('400 40px "Pinyon Script"','Noam')]).then(drawQ,function(){});
+}
+function drawQ(){var c=$("qc");if(c&&qd)drawQuote(c,qd)}
+function wrapQ(x,t,maxW){var out=[];String(t||"").split("\n").forEach(function(par){var ws=par.split(" "),ln="";ws.forEach(function(w){var tr=ln?ln+" "+w:w;if(x.measureText(tr).width>maxW&&ln){out.push(ln);ln=w}else ln=tr});out.push(ln)});return out}
+function drawQuote(cv,d){
+  var W=1240,H=1754,x=cv.getContext("2d"),C="#1f7fae",K="#16242d",G="#5b6b75",T=qtot(d);cv.width=W;cv.height=H;
+  x.fillStyle="#fff";x.fillRect(0,0,W,H);x.fillStyle=C;x.fillRect(560,0,680,340);
+  function T2(t,px,py,font,col,al,dir){x.font=font;x.fillStyle=col;x.textAlign=al||"right";x.direction=dir||"rtl";x.fillText(t,px,py)}
+  T2("לכבוד:",1170,72,"500 26px Heebo","#fff");
+  var fs=34;x.font="700 34px Heebo";x.direction="rtl";if(x.measureText(d.to||"").width>520)fs=26;T2(d.to||"",1170,118,"700 "+fs+"px Heebo","#fff");
+  T2(fd(d.date),610,72,"400 26px Heebo","#fff","left","ltr");
+  x.fillStyle="#fff";x.fillRect(610,178,560,3);
+  T2("הצעת מחיר "+(d.num||""),1170,262,"800 60px Heebo","#fff");
+  x.save();x.translate(255,26);x.scale(.5,.5);x.strokeStyle=C;x.lineWidth=6;x.lineCap="round";x.lineJoin="round";ICON.forEach(function(p){x.stroke(new Path2D(p))});x.restore();
+  T2("Noam",300,205,'400 130px "Pinyon Script"',C,"center","ltr");T2("Events",440,98,'600 30px "Cormorant Garamond"',C,"center","ltr");
+  T2(BIZ.name,500,262,"800 32px Heebo",K);
+  T2((BIZ.idLabel||"עוסק")+": "+BIZ.id,500,306,"400 25px Heebo",G);
+  T2(BIZ.addr,500,344,"400 25px Heebo",G);
+  T2("טלפון "+BIZ.phone,500,382,"400 25px Heebo",G);
+  var y=470;if(d.subject){T2(d.subject,1150,y,"800 32px Heebo",K);y+=70}else y+=20;
+  T2("מק״ט",1150,y,"700 26px Heebo",K);T2("כמות",1000,y,"700 26px Heebo",K,"center");T2("פירוט",900,y,"700 26px Heebo",K);T2("מחיר",450,y,"700 26px Heebo",K);T2("סה״כ",250,y,"700 26px Heebo",K);
+  x.strokeStyle="#9aa5ac";x.lineWidth=2;x.beginPath();x.moveTo(90,y+18);x.lineTo(1150,y+18);x.stroke();
+  y+=72;
+  d.items.slice(0,16).forEach(function(it){
+    var q=Number(it.qty)||0,p=Number(it.price)||0;
+    x.font="400 27px Heebo";x.direction="rtl";var ls=wrapQ(x,it.desc,420).slice(0,2);
+    T2(it.sku||"",1150,y,"400 27px Heebo",K);T2(String(it.qty===""?"":it.qty),1000,y,"400 27px Heebo",K,"center","ltr");
+    ls.forEach(function(l,i){T2(l,900,y+i*34,"400 27px Heebo",K)});
+    T2(fm(p),450,y,"400 27px Heebo",K,"right","ltr");T2(fm(q*p),250,y,"400 27px Heebo",K,"right","ltr");
+    var h=ls.length>1?86:66;x.strokeStyle="#b5bdc2";x.lineWidth=1.5;x.beginPath();x.moveTo(90,y+h-30);x.lineTo(1150,y+h-30);x.stroke();y+=h;
+  });
+  T2("סה״כ",450,y,"500 27px Heebo",K);T2(fm(T.sub),250,y,"500 27px Heebo",K,"right","ltr");
+  x.strokeStyle="#b5bdc2";x.beginPath();x.moveTo(90,y+22);x.lineTo(1150,y+22);x.stroke();y+=62;
+  T2("מע״מ "+(Number(d.vat)||0)+"%",450,y,"400 27px Heebo",K);T2(fm(T.vat),250,y,"400 27px Heebo",K,"right","ltr");
+  x.beginPath();x.moveTo(90,y+22);x.lineTo(450,y+22);x.stroke();y+=70;
+  x.fillStyle=C;x.fillRect(90,y-40,190,62);T2("סה״כ לתשלום",450,y,"800 29px Heebo",K);T2(fm(T.total),268,y,"700 27px Heebo","#fff","right","ltr");
+  y+=110;
+  if(d.notes){T2("הערות",1150,y,"700 26px Heebo",K);y+=44;x.font="400 26px Heebo";x.direction="rtl";wrapQ(x,d.notes,1000).slice(0,8).forEach(function(l){T2(l,1150,y,"400 26px Heebo",G);y+=40})}
+  x.strokeStyle=K;x.lineWidth=2;x.beginPath();x.moveTo(90,1590);x.lineTo(1150,1590);x.stroke();
+  T2(BIZ.name+" · "+BIZ.phone.replace(/^(\d{3})(\d{3})(\d{4})$/,"$1-$2-$3"),1150,1646,"700 28px Heebo",K);
+  T2(BIZ.ig||"",1150,1690,"400 24px Heebo",G,"right","ltr");
+  T2("הצעת מחיר "+(d.num||"")+"  |  "+fd(d.date),90,1646,"400 24px Heebo",G,"left");
+}
+function mkpdf(jpg,w,h){var enc=new TextEncoder(),parts=[],off=[],len=0;function add(v){var b=typeof v==="string"?enc.encode(v):v;parts.push(b);len+=b.length}
+  function obj(n,t){off[n]=len;add(n+" 0 obj\n"+t+"\nendobj\n")}
+  var pw=595.28,ph=841.89,cs="q "+pw+" 0 0 "+ph+" 0 0 cm /Im0 Do Q";
+  add("%PDF-1.4\n");obj(1,"<< /Type /Catalog /Pages 2 0 R >>");obj(2,"<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
+  obj(3,"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 "+pw+" "+ph+"] /Resources << /XObject << /Im0 5 0 R >> >> /Contents 4 0 R >>");
+  obj(4,"<< /Length "+cs.length+" >>\nstream\n"+cs+"\nendstream");
+  off[5]=len;add("5 0 obj\n<< /Type /XObject /Subtype /Image /Width "+w+" /Height "+h+" /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length "+jpg.length+" >>\nstream\n");add(jpg);add("\nendstream\nendobj\n");
+  var xr=len,xt="xref\n0 6\n0000000000 65535 f \n";for(var i=1;i<=5;i++)xt+=("0000000000"+off[i]).slice(-10)+" 00000 n \n";
+  add(xt+"trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n"+xr+"\n%%EOF");return new Blob(parts,{type:"application/pdf"})}
+async function dlQ(kind){var cv=$("qc"),d=null;try{d=await claude.use("downloads")}catch(e){}
+  if(!d){$("mm").textContent="ההורדה לא זמינה כאן.";return}
+  var fn="quote-"+(qd.num||"x");
+  if(kind==="png")cv.toBlob(function(b){d.save({filename:fn+".png",data:b}).catch(function(){})},"image/png");
+  else cv.toBlob(async function(b){var u=new Uint8Array(await b.arrayBuffer());d.save({filename:fn+".pdf",data:mkpdf(u,cv.width,cv.height)}).catch(function(){})},"image/jpeg",.92)}
+async function saveQuote(){var t=qtot(qd),o={num:String(qd.num||""),date:qd.date,to:qd.to,subject:qd.subject,items:qd.items,vat:Number(qd.vat)||0,notes:qd.notes,eventId:qd.eventId||"",phone:qd.phone||"",status:qd.status||"draft",sentAt:qd.sentAt||null,total:t.total,updatedAt:Date.now()};
+  try{if(qid)await qcol.doc(qid).set(o);else{var r=await qcol.add(o);qid=r.id}$("mm").textContent="נשמר."}catch(e){$("mm").textContent="השמירה לא הצליחה. (קוד: "+((e&&e.code)||"?")+")"}}
+function openSettings(){
+  function f(id,l,v,ex){return '<label for="'+id+'">'+l+'</label><input id="'+id+'" value="'+esc(v==null?"":v)+'"'+(ex||"")+'>'}
+  $("pn").innerHTML='<h3>הגדרות העסק והצעות המחיר</h3><p class="meta" style="margin:0 0 6px">מה שתכתוב כאן יופיע בכל הצעת מחיר חדשה, אצלך ואצל השותף.</p>'+f("sb_n","שם העסק",BIZ.name)+f("sb_il","סוג העוסק (למשל: עוסק פטור)",BIZ.idLabel)+f("sb_i","מספר עוסק",BIZ.id,' inputmode="numeric" dir="ltr" style="text-align:right"')+f("sb_a","כתובת",BIZ.addr)+f("sb_p","טלפון",BIZ.phone,' type="tel" dir="ltr" style="text-align:right"')+f("sb_g","אינסטגרם או אתר (יופיע בתחתית)",BIZ.ig,' dir="ltr" style="text-align:right"')+f("sb_v","מע״מ ברירת מחדל, אחוז",BIZ.vat,' type="number" inputmode="decimal"')+'<label for="sb_o">הערות קבועות בתחתית כל הצעה (תנאי תשלום, תוקף וכו׳)</label><textarea id="sb_o" rows="4">'+esc(BIZ.notes||"")+'</textarea><div class="acts"><button class="pri" id="setsave">שמור</button><button class="sec" id="cfglink">קישור הגדרה לשותף</button><button class="sec" id="impb">ייבוא נתונים</button><button class="sec del" id="outb">התנתק</button><input type="file" id="impf" accept="application/json" hidden><button class="sec" id="cl">סגור</button></div><p class="meta" id="mm"></p>';
+  $("sh").classList.add("open");
+}
+async function saveSettings(){
+  var o={name:$("sb_n").value.trim(),idLabel:$("sb_il").value.trim(),id:$("sb_i").value.trim(),addr:$("sb_a").value.trim(),phone:$("sb_p").value.trim(),ig:$("sb_g").value.trim(),vat:Number($("sb_v").value)||0,notes:$("sb_o").value.trim()};
+  try{await db.collection("settings").doc("biz").set(o);Object.assign(BIZ,o);$("mm").textContent="נשמר. הצעות חדשות ישתמשו בפרטים האלה."}catch(e){$("mm").textContent="השמירה לא הצליחה. (קוד: "+((e&&e.code)||"?")+")"}
+}
+async function sendQ(){
+  var cv=$("qc");drawQ();var msgT="שלום"+(qd.to?" "+qd.to:"")+", מצורפת הצעת מחיר מספר "+qd.num+" מנועם אירועים. סה״כ: "+fm(qtot(qd).total)+".";
+  var blob=await new Promise(function(r){cv.toBlob(r,"image/jpeg",.92)}),u=new Uint8Array(await blob.arrayBuffer()),pdf=mkpdf(u,cv.width,cv.height),fn="quote-"+qd.num+".pdf";
+  try{var f=new File([pdf],fn,{type:"application/pdf"});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:"הצעת מחיר "+qd.num,text:msgT});await markSent();return}}catch(e){if(e&&e.name==="AbortError")return}
+  var d=null;try{d=await claude.use("downloads")}catch(e){}
+  if(d){try{await d.save({filename:fn,data:pdf})}catch(e){}}
+  var ph=(qd.phone||"").replace(/\D/g,""),link="https://wa.me/"+(ph?"972"+ph.replace(/^0/,""):"")+"?text="+encodeURIComponent(msgT);
+  await markSent();
+  $("mm").innerHTML='הקובץ נשמר במכשיר. פתח את וואטסאפ, צרף אותו ושלח.<br><a class="sec" style="display:inline-block;margin-top:8px" href="'+link+'" target="_blank" rel="noopener">פתח וואטסאפ ללקוח</a>';
+}
+async function markSent(){qd.status="sent";qd.sentAt=Date.now();await saveQuote();renderQForm()}
+async function approveQ(){qd.status="approved";var t=qtot(qd).total;await saveQuote();
+  try{await col.doc(qd.eventId).update({price:t,status:"closed",updatedAt:Date.now()});renderQForm();$("mm").textContent="ההצעה אושרה, והאירוע עודכן לנסגר בסכום ההצעה."}catch(e){$("mm").textContent="האירוע לא עודכן. (קוד: "+((e&&e.code)||"?")+")"}}
+document.addEventListener("input",function(e){var t=e.target;if(t.dataset&&t.dataset.qf&&qd){var f=t.dataset.qf;if(t.dataset.qi!==undefined){var it=qd.items[+t.dataset.qi];it[f]=(f==="qty"||f==="price")?(t.value===""?"":Number(t.value)):t.value}else qd[f]=t.value;drawQ()}});
+$("q").addEventListener("input",function(){q=this.value.trim();render()});
+tabsUI();render();
+(async function(){
+  var timer=setTimeout(function(){if(!loaded){errMsg="לא מצליח להתחבר ליומן. בדוק חיבור לאינטרנט.";render()}},10000);
+  try{db=await claude.use("db")}catch(e){db=null}
+  if(!db){clearTimeout(timer);render();return}
+  col=db.collection("events");
+  $("add").hidden=!canW;
+  qcol=db.collection("quotes");qcol.onSnapshot(function(s){Q=s.docs.map(function(d){var z=Object.assign({},d.data()||{});z.id=d.id;return z});render()},function(){});
+  try{db.collection("settings").doc("biz").onSnapshot(function(s){if(s.exists){Object.assign(BIZ,s.data())}},function(){})}catch(e){}
+  col.onSnapshot(function(s){clearTimeout(timer);ev=s.docs.map(function(d){var x=Object.assign({},d.data()||{});x.id=d.id;return x});loaded=true;errMsg="";render()},function(e){clearTimeout(timer);errMsg="אין גישה ליומן. ודא שנכנסת עם האימייל המורשה.";render()});
+})();
+</script>
+</body>
+</html>
